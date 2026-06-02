@@ -1,0 +1,59 @@
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  EMPLOYEE
+  MANAGER
+  USER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum NotificationStatus {
+  SENT
+  PENDING
+}
+
+enum NotificationType {
+  ORDER
+  SUPPORT
+}
+
+enum OrderStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PAID
+  UNPAID
+  REFUNDED
+  PENDING
+}
+
+enum ActivityModule {
+  ORDER
+  USER
+  PAYMENT
+  SERVICE
+  EMPLOYEE
+  ROLE
+  SYSTEM
+}
+
+enum ActivityAction {
+  CREATE
+  UPDATE
+  DELETE
+  STATUS_CHANGE
+  REFUND
+  ASSIGNMENT
+  PERMISSION_CHANGE
+  LOGIN
+}
+

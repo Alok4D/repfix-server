@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+pydantic
+pydantic_settings
+python-dotenv
+perplexityai
+requests
+langchain_openai
+langgraph
+redis[hiredis]

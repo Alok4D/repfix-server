@@ -1,0 +1,195 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String               @id @default(auto()) @map("_id") @db.ObjectId
+  name                String
+  password            String?
+  email               String               @unique
+  role                UserRole             @default(USER)
+  status              UserStatus           @default(ACTIVE)
+  permissions         Json?
+  Phone               String?
+  profilePicture      String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  blogs               Blog[]
+  orders              Order[]
+  reputationWorkflows ReputationWorkflow[]
+  payments            Payment[]
+  activityLogs        ActivityLog[]
+  sentMessages        Message[]
+  notifications       Notification[]
+  reviews             Review[]
+
+  @@map("users")
+}
+
+model Blog {
+  id          String  @id @default(auto()) @map("_id") @db.ObjectId
+  title       String
+  content     String
+  image       String?
+  authorId    String  @db.ObjectId
+  author      User    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  isPublished Boolean @default(true)
+
+  tags String[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ActivityLog {
+  id         String         @id @default(auto()) @map("_id") @db.ObjectId
+  userId     String?        @db.ObjectId
+  user       User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  module     ActivityModule
+  action     ActivityAction
+  message    String?
+  entityId   String?
+  entityType String?
+  changes    Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime       @default(now())
+
+  @@map("activity_logs")
+}
+
+model Conversation {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  participantIds String[]  @db.ObjectId
+  orderId        String?   @unique
+  order          Order?    @relation(fields: [orderId], references: [orderId], onDelete: Cascade)
+  lastMessage    String?
+  lastMessageAt  DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  messages       Message[]
+
+  @@map("conversations")
+}
+
+model Message {
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  conversationId String       @db.ObjectId
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String       @db.ObjectId
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  content        String
+  isRead         Boolean      @default(false)
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@map("messages")
+}
+
+model ReputationWorkflow {
+  id                 String   @id @default(auto()) @map("_id") @db.ObjectId
+  threadId           String
+  userQuery          String
+  step               String
+  conversationStage  String
+  nextQuestion       String?
+  isWaitingForUser   Boolean
+  isComplete         Boolean
+  reviewPayload      Json?
+  availablePlatforms Json?
+  finalReport        Json?
+  createdAt          DateTime @default(now())
+  userId             String?  @db.ObjectId
+  user               User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  orders             Order[]
+
+  @@map("reputation_workflows")
+}
+
+model Order {
+  id            String              @id @default(auto()) @map("_id") @db.ObjectId
+  orderId       String              @unique
+  userId        String              @db.ObjectId
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workflowId    String?             @db.ObjectId
+  workflow      ReputationWorkflow? @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+  serviceName   String
+  assignedTo    String?
+  status        OrderStatus         @default(PENDING)
+  paymentStatus PaymentStatus       @default(UNPAID)
+  amount        Float?              @default(0)
+  adminNote     String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  payment       Payment?
+  conversation  Conversation?
+
+  @@map("orders")
+}
+
+model Payment {
+  id             String        @id @default(auto()) @map("_id") @db.ObjectId
+  userId         String        @db.ObjectId
+  user           User          @relation(fields: [userId], references: [id])
+  orderId        String        @unique @db.ObjectId
+  order          Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  paymentStatus  PaymentStatus @default(PENDING)
+  amount         Float
+  currency       String        @default("usd")
+  transactionId  String?       @unique
+  gateway        String        @default("STRIPE")
+  paymentData    Json?
+
+  // Refund tracking
+  refundedAmount Float?        @default(0)
+  refundId       String?
+  refundStatus   String?       // "none" | "partial" | "full"
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("payments")
+}
+
+model Notification {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("notifications")
+}
+
+model Review {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Float
+  comment   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("reviews")
+}
+
+model Contact {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  email     String
+  message   String
+  topic     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("contacts")
+}

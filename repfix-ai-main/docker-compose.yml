@@ -1,0 +1,63 @@
+services:
+  redis:
+    image: redis:7.4-alpine
+    container_name: niazibeaters_redis
+    command:
+      [
+        "redis-server",
+        "--appendonly", "yes",
+        "--appendfsync", "everysec",
+        "--save", "900", "1",
+        "--save", "300", "10",
+        "--save", "60", "10000",
+        "--maxmemory-policy", "noeviction",
+        "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD must be set}"
+      ]
+    env_file:
+      - .env
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?REDIS_PASSWORD must be set}", "PING"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - backend
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: niazibeaters_ai:production
+    container_name: niazibeaters_api
+    ports:
+      - "8074:8074"
+    # Load secrets directly from local .env
+    env_file:
+      - .env
+    environment:
+      - ENVIRONMENT=production
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_DB=0
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    # Internal health check to ensure Uvicorn is responsive
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8074/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - backend
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  redis_data:
